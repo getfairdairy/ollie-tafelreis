@@ -147,3 +147,11 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @media (orientation:portrait){.prijs{grid-template-columns:1fr;max-width:560px}.pr{gap:6px;padding:10px}.pi{height:15vh;font-size:12vh}.pi img{height:15vh}.pr small{flex:none}}
 .veil .card.bord>h2:first-child{padding-top:26px}
 @media (orientation:portrait){#app.home .top h1{display:none}#app.home .top{justify-content:center}}
+/* getekend strand als achtergrond */
+#app:is(.beach,.market,.pool,.wind,.park,.desert,.town,.ocean,.home,.book){background:#fbe6b4 url(art/bg.webp) center/cover}
+#app.night{background:linear-gradient(#1d2a6a,#24346f),url(art/bg.webp) center/cover;background-blend-mode:multiply}
+#app:is(.market,.book) .nav>span{background:#fffaf0e6;border:3px solid #17324d;border-radius:18px;padding:4px 16px}.tel>b{background:#fffaf0e6;border-radius:14px;padding:4px 14px}
+.run .fl:has(img){transform:none}.big .ai{height:min(20vh,150px)}.groot img.ai{height:min(58vh,480px)}.pi .ai{height:min(26vh,190px)}.w .ai{height:1em}
+.dd{display:flex;align-items:center;gap:16px;margin-top:18px;width:min(980px,100%);background:#fffaf0;border:5px solid #c98a00;border-radius:26px;padding:10px 20px;text-align:left;font-size:19px;line-height:1.3;box-shadow:0 7px 0 #0006}.dd b{display:block;font-size:22px}.dd .ai{height:78px}.dd.mijn{background:linear-gradient(#fff3b8,#ffd95a);animation:bob 1.6s infinite}
+@media (orientation:portrait){.pi .ai{height:13vh}.pi{height:13vh}.dd{max-width:560px}.dd .ai{height:60px}}
+@media (orientation:portrait){.prijs{gap:12px;max-width:640px}.pr{display:grid;grid-template-columns:16vh 1fr;gap:4px 16px;text-align:left;justify-items:start;align-items:center;padding:10px 16px}.pr .pi{grid-row:1/5;height:15vh}.pi .ai{height:15vh}.pr .bar{text-align:center}.dd{max-width:640px;margin-top:14px}}
