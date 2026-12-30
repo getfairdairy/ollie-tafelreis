@@ -21,8 +21,20 @@ let AC;const ac=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioConte
 addEventListener('pointerdown',ac);
 const tone=(f,d=.12,at=0,type='triangle',v=.16)=>{if(!S.snd||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}};
 const sfx={ok(){tone(1319,.1);tone(1976,.35,.07)},no(){tone(220,.2,0,'sine');tone(180,.25,.12,'sine')},tap(){tone(600,.05,0,'sine',.08)},win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,i*.11))},coin(){tone(1568,.08);tone(2093,.25,.06)}};
-const say=x=>{if(!S.spk||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='nl-NL';const v=speechSynthesis.getVoices().find(v=>/^nl[-_]NL/i.test(v.lang));if(v)u.voice=v;u.rate=1.05;speechSynthesis.speak(u)}catch(e){}};
-const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
+const say=x=>{if(!S.spk||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='nl-NL';const sc=v=>(/premium/i.test(v.name+v.voiceURI)?4:/enhanced|verbeterd|siri|natural|google/i.test(v.name+v.voiceURI)?2:0)+(/^nl[-_]NL/i.test(v.lang)?1:0),v=speechSynthesis.getVoices().filter(v=>/^nl/i.test(v.lang)).sort((a,b)=>sc(b)-sc(a))[0];if(v)u.voice=v;u.rate=.95;speechSynthesis.speak(u)}catch(e){}};
+// ---- zelf ingesproken stem: opnames staan alleen op dit apparaat (IndexedDB)
+const CLIP={},HAVE=new Set();let PLAY=null;
+const db=()=>new Promise((ok,no)=>{const q=indexedDB.open('tafelstem',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const dbDo=async(mode,f)=>{const d=await db();try{return await new Promise((ok,no)=>{const x=d.transaction('s',mode),q=f(x.objectStore('s'));x.oncomplete=()=>ok(q&&q.result);x.onerror=x.onabort=()=>no(x.error)})}finally{d.close()}};
+const loadVoice=()=>dbDo('readonly',s=>s.getAllKeys()).then(k=>{HAVE.clear();k.forEach(x=>HAVE.add(x))}).catch(()=>{});
+const clip=async k=>{if(CLIP[k])return CLIP[k];const raw=await dbDo('readonly',s=>s.get(k));ac();const b=await new Promise((ok,no)=>AC.decodeAudioData(raw.slice(0),ok,no)),d=b.getChannelData(0);let mx=0;for(let i=0;i<d.length;i+=8)mx=Math.max(mx,Math.abs(d[i]));
+ // stilte aan begin en eind overslaan
+ const w=Math.floor(b.sampleRate*.02),loud=i=>{let m=0;for(let j=i;j<i+w&&j<d.length;j+=4)m=Math.max(m,Math.abs(d[j]));return m>Math.max(.012,mx*.12)};let a=0,z=d.length-w;while(a<z&&!loud(a))a+=w;while(z>a&&!loud(z))z-=w;
+ const t0=Math.max(0,a/b.sampleRate-.08),t1=Math.min(b.duration,z/b.sampleRate+.2);return CLIP[k]={b,t0,len:Math.max(.2,t1-t0),g:mx>.01?Math.min(5,.85/mx):1}};
+const stopClip=()=>{if(PLAY){try{PLAY.stop()}catch(e){}PLAY=null}};
+const playClip=async k=>{const my=gen,c=await clip(k);if(my!=gen)return 0;stopClip();const s=AC.createBufferSource(),g=AC.createGain();s.buffer=c.b;g.gain.value=c.g;s.connect(g).connect(AC.destination);s.start(0,c.t0,c.len);PLAY=s;return c.len};
+const sayS=(n,t,q)=>{if(!S.spk)return;const k=n+'x'+t;if(HAVE.has(k)){if(!q)playClip(k).catch(()=>say(`${n} keer ${t} is ${n*t}`))}else say(q?`${n} keer ${t} is`:`${n} keer ${t} is ${n*t}`)};
+const hush=()=>{stopClip();try{speechSynthesis.cancel()}catch(e){}};
 const confetti=()=>{for(let i=0;i<26;i++){const d=document.createElement('div');d.className='conf';d.innerHTML=heb('goud')?coin():['🎉',art('star','⭐'),'🌴','🦩','🐚'][i%5];d.style.left=rnd(100)+'%';d.style.animationDelay=Math.random()+'s';document.body.append(d);setTimeout(()=>d.remove(),4000)}};
 const flyCoin=el=>{const p=$('.purse');if(!el||!p)return;const a=el.getBoundingClientRect(),b=p.getBoundingClientRect(),d=document.createElement('div');d.className='fly';d.innerHTML=art('coin2',coin());d.style.left=a.left+a.width/2+'px';d.style.top=a.top+'px';document.body.append(d);requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.left=b.left+'px';d.style.top=b.top+'px'}));setTimeout(()=>{d.remove();setPurse()},680)};
 const setPurse=()=>{const e=$('#pc');if(e)e.textContent=S.c};
@@ -52,11 +64,28 @@ function pop(html,btn,cb,btn2,cb2){const v=document.createElement('div');v.class
 function offline(){const e=$('#rd');if(!e||!('serviceWorker'in navigator)||!window.caches)return;
  if('standalone'in navigator&&!navigator.standalone){e.hidden=false;e.textContent='📲 Zet op beginscherm';e.onclick=()=>pop('<h2>Zet het spel op de iPad</h2><p>1. Tik in Safari op het deelknopje (vierkantje met pijl omhoog).<br>2. Kies "Zet op beginscherm".<br>3. Open het spel met het nieuwe icoontje, met wifi aan.<br>4. Wacht op "✈️ Klaar voor offline".</p><p>Speel daarna altijd via het icoontje. Daar worden de muntjes bewaard.</p>','Oké');return}
  const chk=async()=>{const rg=await navigator.serviceWorker.getRegistration();if(!rg||rg.installing||rg.waiting){setTimeout(chk,1200);return}const k=(await caches.keys()).find(k=>k.startsWith('tafel-'));const ok=k&&await(await caches.open(k)).match('klaar');if(ok&&$('#rd')){$('#rd').hidden=false;$('#rd').textContent='✈️ Klaar voor offline'}else if($('#rd'))setTimeout(chk,1500)};chk().catch(()=>{})}
-function settings(){const a=2+rnd(8),b=11+rnd(8);const v=pop(`${hero('hero-sleep')}<h2>Instellingen</h2><div class="row"><button class="btn blue" id="s1">Geluid: ${S.snd?'aan':'uit'}</button><button class="btn blue" id="s2">Stem: ${S.spk?'aan':'uit'}</button></div><p>Voor ouders: hoeveel is ${a} × ${b}?</p><div class="row" style="margin-top:4px"><input id="pi" inputmode="numeric" aria-label="Antwoord" style="font:inherit;font-size:24px;width:110px;border:3px solid #17324d;border-radius:14px;padding:8px;text-align:center"><button class="btn pink" id="s3">Alles ${S.open?'op volgorde':'openzetten'}</button><button class="btn pink" id="s4">Opnieuw beginnen</button></div><p id="pm" style="font-size:16px"></p>`,'Klaar',map);
+function settings(){const a=2+rnd(8),b=11+rnd(8);const v=pop(`${hero('hero-sleep')}<h2>Instellingen</h2><div class="row"><button class="btn blue" id="s1">Geluid: ${S.snd?'aan':'uit'}</button><button class="btn blue" id="s2">Stem: ${S.spk?'aan':'uit'}</button><button class="btn blue" id="s5">🎙️ Zelf inspreken</button></div><p>Voor ouders: hoeveel is ${a} × ${b}?</p><div class="row" style="margin-top:4px"><input id="pi" inputmode="numeric" aria-label="Antwoord" style="font:inherit;font-size:24px;width:110px;border:3px solid #17324d;border-radius:14px;padding:8px;text-align:center"><button class="btn pink" id="s3">Alles ${S.open?'op volgorde':'openzetten'}</button><button class="btn pink" id="s4">Opnieuw beginnen</button></div><p id="pm" style="font-size:16px"></p>`,'Klaar',map);
  $('#s1').onclick=e=>{S.snd^=1;save();e.target.textContent='Geluid: '+(S.snd?'aan':'uit')};$('#s2').onclick=e=>{S.spk^=1;save();e.target.textContent='Stem: '+(S.spk?'aan':'uit')};
+ $('#s5').onclick=()=>{v.remove();voice()};
  const ok=()=>{if(+$('#pi').value==a*b)return 1;$('#pm').textContent='Vul eerst het goede antwoord in.'};
  $('#s3').onclick=()=>{if(ok()){S.open^=1;save();map()}};
  $('#s4').onclick=()=>{if(ok()){v.remove();pop('<h2>Alles wissen?</h2><p>Alle muntjes, stickers en records gaan weg.</p>','Nee, bewaren',map,'Ja, wissen',()=>{localStorage.removeItem(KEY);location.reload()})}}}
+// ---- inspreken: papa of mama leest de tafels voor
+const WRD='nul een twee drie vier vijf zes zeven acht negen tien elf twaalf'.split(' ');
+function voice(){screen('book','🎙️ Zelf inspreken',map,`<div class="card spr"><h2>Lees de tafels voor</h2><p>Kies een tafel. Eén tafel duurt ongeveer een halve minuut. Wat je niet inspreekt, leest de iPad voor.</p><div class="stm">${ORDER.map(t=>{const n=[...Array(12)].filter((_,i)=>HAVE.has(i+1+'x'+t)).length;return `<button class="btn sm ${n==12?'blue':'pink'}" data-t="${t}">×${t} ${n==12?'✓':n?n+'/12':''}</button>`}).join('')}</div><p style="font-size:16px">De opnames blijven alleen op deze iPad.</p></div>`);
+ document.querySelectorAll('.stm button').forEach(b=>b.onclick=()=>recTable(+b.dataset.t))}
+function recTable(t){const m=screen('book',`🎙️ De tafel van ${t}`,voice,`<div class="card spr" id="rc"></div>`),c=$('#rc'),full=()=>[...Array(12)].every((_,i)=>HAVE.has(i+1+'x'+t)),any=()=>[...Array(12)].some((_,i)=>HAVE.has(i+1+'x'+t));
+ const home=msg=>{c.innerHTML=`<h2>De tafel van ${t}</h2><p>${msg||'Tik op Start. Lees de som voor en tik daarna op Volgende. Praat rustig, op een stille plek.'}</p><div class="row"><button class="btn" id="g1">${any()?'Opnieuw inspreken':'Start'}</button>${any()?'<button class="btn blue" id="g2">Luister terug</button><button class="btn pink" id="g3">Wissen</button>':''}</div>`;
+  $('#g1').onclick=go;if(any()){$('#g2').onclick=()=>listen();$('#g3').onclick=()=>pop('<h2>Deze tafel wissen?</h2><p>De iPad leest hem dan weer zelf voor.</p>','Nee, bewaren',null,'Ja, wissen',async()=>{for(let i=1;i<=12;i++){const k=i+'x'+t;await dbDo('readwrite',s=>s.delete(k));HAVE.delete(k);delete CLIP[k]}home()})}};
+ const listen=async()=>{const my=gen;for(let i=1;i<=12;i++){const k=i+'x'+t;if(!HAVE.has(k))continue;c.innerHTML=`<h2>Zo klinkt het</h2><p class="big">${i} × ${t} = ${i*t}</p>`;let l=1;try{l=await playClip(k)}catch(e){}await new Promise(r=>setTimeout(r,l*1000+350));if(gen!=my)return}home(full()?'Klaar! Deze stem hoort Ollie nu in het spel.':'')};
+ const go=async()=>{hush();let st;const my=gen;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}catch(e){return home('De microfoon mag nog niet gebruikt worden. Sta de microfoon toe als de iPad erom vraagt, of kijk bij Instellingen, Apps, Safari, Microfoon.')}
+  const off=()=>st.getTracks().forEach(x=>x.stop());if(gen!=my)return off();
+  const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x));let i=1,R,bad=0;const jobs=[];
+  const one=k=>{const ch=[],x=new MediaRecorder(st,mime?{mimeType:mime}:{});jobs.push(new Promise(done=>{x.ondataavailable=e=>e.data.size&&ch.push(e.data);x.onstop=async()=>{try{if(!x.weg){const buf=await new Blob(ch,{type:x.mimeType}).arrayBuffer();if(!buf.byteLength)throw 0;await dbDo('readwrite',s=>s.put(buf,k));delete CLIP[k];HAVE.add(k)}}catch(e){bad++}done()}}));x.start();return x};
+  const watch=setInterval(()=>{if(gen!=my){clearInterval(watch);if(R&&R.state!='inactive'){R.weg=1;R.stop()}off()}},300);
+  const draw=()=>{c.innerHTML=`<p>${i} van de 12 <span class="rood">● opname</span></p><p class="big">${i} × ${t} = ${i*t}</p><h2>“${WRD[i]} keer ${WRD[t]} is ${i*t}”</h2><div class="row"><button class="btn blue" id="h1">Deze opnieuw</button><button class="btn" id="h2">${i==12?'Klaar':'Volgende ▶'}</button></div>`;$('#h1').onclick=()=>{R.weg=1;R.stop();R=one(i+'x'+t)};
+   $('#h2').onclick=async()=>{const x=R;if(i<12){x.stop();i++;R=one(i+'x'+t);draw();return}$('#h2').disabled=true;$('#h1').disabled=true;x.stop();await Promise.all(jobs);clearInterval(watch);off();if(gen!=my)return;if(bad)home('Er ging iets mis bij het bewaren. Probeer het nog eens.');else listen()}};
+  R=one('1x'+t);draw()};home()}
 // ---- plek
 function place(t){const p=T[t];const m=screen(p.bg,`${pic(p.ic)} ${p.place} · tafel van ${t}`,map,`<div class="games">${p.g.map((g,s)=>{const o=stepOpen(t,s),d=S.done[t+'-'+s],b=S.best[t];return `<button class="gm ${o?'':'lock'}" data-s="${s}"><span class="i">${o?pic(Array.isArray(g.s)?g.s[0]:g.s||g.h):'🔒'}</span><span><b>${g.n}</b><small>${s+1}. ${STEPS[s]}${s==3&&b?` · record ${b.toFixed(1).replace('.',',')} s`:''}</small></span><span class="r">${d?star():o?'▶️ Spelen':''}</span></button>`}).join('')}</div>`);
  $('#purse').onclick=()=>shop(t);
@@ -65,7 +94,7 @@ function intro(t,s){const p=T[t],g=p.g[s];screen(p.bg,g.n,()=>place(t),`<div cla
 // ---- dreunronde: steeds minder antwoorden zichtbaar
 function dreun(t,s){const hide=new Set(shuf([...Array(12).keys()]).slice(0,[0,4,6,8,12][s])),p=T[t];
  screen(p.bg,'Dreunronde: zeg hardop mee!',()=>place(t),`<div class="card"><h2>De tafel van ${t}</h2>${s?'<p>Zeg de antwoorden die weg zijn zelf.</p>':'<p>Zeg alle sommen hardop mee.</p>'}<div class="dreun">${[...Array(12)].map((_,i)=>`<div id="d${i}">${i+1} × ${t} = <span>${hide.has(i)?'❓':(i+1)*t}</span></div>`).join('')}</div><div class="row"><button class="btn" id="go">Naar het spel ▶</button></div></div>`);
- $('#go').onclick=()=>warm(t,s);let i=0;const beat=()=>{document.querySelectorAll('.dreun .on').forEach(e=>e.classList.remove('on'));if(i>=12){$('#go').classList.add('wait');return}const e=$('#d'+i),n=i+1,a=n*t,h=hide.has(i);e.classList.add('on');tone(440+i*30,.08,0,'sine',.08);say(h?`${n} keer ${t} is`:`${n} keer ${t} is ${a}`);if(h)later(()=>{$('span',e).textContent=a;tone(880,.08,0,'sine',.08)},1500);i++;later(beat,h?2300:2100)};later(beat,500)}
+ $('#go').onclick=()=>warm(t,s);let i=0;const beat=()=>{document.querySelectorAll('.dreun .on').forEach(e=>e.classList.remove('on'));if(i>=12){$('#go').classList.add('wait');return}const e=$('#d'+i),n=i+1,a=n*t,h=hide.has(i);e.classList.add('on');tone(440+i*30,.08,0,'sine',.08);const own=HAVE.has(n+'x'+t);sayS(n,t,h);if(h)later(()=>{if(own)sayS(n,t);$('span',e).textContent=a;tone(880,.08,0,'sine',.08)},1500);i++;later(beat,own?(h?3900:2700):h?2300:2100)};later(beat,500)}
 // ---- opwarmer uit eerdere tafels
 const fkey=(a,b)=>a+'x'+b;
 const rec=(q,ok)=>{const k=fkey(q.a,q.t),f=S.f[k]||(S.f[k]=[0,0]);f[ok?0:1]++;if(ok&&f[1]>0&&f[0]%2==0)f[1]--;save()};
@@ -89,7 +118,7 @@ function play(o){const {t,s,g}=o,tot=o.queue.length;let left=[...o.queue],good=0
  const next=()=>{if(!left.length)return ctx.fin();busy=false;const q=left.shift(),r=q.a*q.t;qe.innerHTML=`${q.a} × ${q.t} = ?`;qe.hidden=false;ans.innerHTML='';
   eng(ctx,q,(val,el,okv)=>{if(busy)return;busy=true;const ok=val==(okv??r);if(!q.miss)rec(q,ok);if(el)el.classList.add(ok?'good':'bad');
    if(ok){good++;if(!q.miss)first++;dots();sfx.ok();earn(el||qe);qe.innerHTML=`${q.a} × ${q.t} = ${r}`;ctx.hit&&ctx.hit();o.step&&o.step(q);later(next,g.k=='race'||g.k=='bar'||g.k=='rain'?550:850)}
-   else{q.miss=1;sfx.no();left.splice(Math.min(3,left.length),0,q);say(`${q.a} keer ${q.t} is ${r}`);const p0=performance.now();
+   else{q.miss=1;sfx.no();left.splice(Math.min(3,left.length),0,q);sayS(q.a,q.t);const p0=performance.now();
     pop(`<h2>Bijna! Zo zit het:</h2><div class="big">${q.a} × ${q.t} = ${r}</div><p>Zeg het hardop. De som komt zo terug.</p><p>💡 ${T[q.t].trick}</p>`,'Verder',()=>{pen-=(performance.now()-p0)/1000-2;next()})}})};
  next()}
 const answers=(c,q,cb,n=4)=>{c.ans.innerHTML=opts(q,n).map(v=>`<button class="ans" data-v="${v}">${v}</button>`).join('');c.ans.querySelectorAll('.ans').forEach(b=>b.onclick=()=>cb(+b.dataset.v,b))};
@@ -180,7 +209,7 @@ function all(){const gl=S.glue||{},n=count();const m=screen('book',`${pic('book'
 function show(){if(!S.sq||!S.sq.length){S.sq=shuf([...Array(144).keys()]);save()}const q=S.sq.map(i=>({a:i%12+1,t:Math.floor(i/12)+1,i}));
  play({t:12,s:9,title:'🎤 Grote Tafelshow',g:{k:'exam',s:'🌟'},queue:q,off:144-q.length,max:144,back:map,step:x=>{S.sq=S.sq.filter(i=>i!=x.i);save()},end:()=>{S.dip=1;S.sq=null;save();diploma()}})}
 function diploma(){screen('book','🏆 Diploma',map,`<div class="card diploma"><div class="big">${hero('hero-medal')}</div><h2>Tafeldiploma</h2><p class="big" style="font-size:48px">Ollie</p><p>kent alle tafels van 1 tot en met 12<br>en is nu Tafelmeester van Bonaire!</p></div>`);sfx.win();confetti()}
-map();
+loadVoice();map();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
  // nieuwe versie binnen: vanzelf verversen zodra de kaart in beeld is
  if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{const w=()=>app.className=='home'&&!$('.veil')?location.reload():setTimeout(w,1500);w()},{once:true});
