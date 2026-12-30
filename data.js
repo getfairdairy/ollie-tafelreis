@@ -35,7 +35,7 @@ const T={
  {n:'Papegaaien tellen',t:'In elke boom zitten 11 papegaaien.',k:'num',s:'🦜',q:p=>`Er zijn ${p} papegaaien, 11 per boom. Hoeveel bomen zijn dat?`},
  {n:'Jeepsafari',t:'Hobbel zo snel mogelijk door het park.',k:'race',s:'🚙',e:'🌵'},
  {n:'Parkwachter',t:'Vind 12 dieren, elke goede som wijst er een aan.',k:'exam',s:'🔎'}],
- st:[['🦎','leguaan'],['🌵','cactus'],['🐍','slang','blauwe hagedis'],['🚙','safarijeep'],['🐦','kolibrie'],['🦜','groene papegaai']]},
+ st:[['🦎','leguaan'],['🌵','cactus'],['🐍','slang','blauwe hagedis'],['🚙','safarijeep'],['🐦','kolibrie'],['🦜','groene papegaai','papegaai']]},
 3:{place:'Het hotel met zwembad',ic:'🌴',bg:'pool',x:35,y:58,trick:'Verdubbel en tel er nog één keer bij op.',
  g:[{n:'Kokosnoten plukken',t:'Uit elke palmboom vallen 3 kokosnoten.',k:'add',h:'🌴',u:'🥥',w:'palmboom'},
  {n:'Bommetje!',t:'Spring op het luchtbed met het goede antwoord.',k:'float',s:'🛟'},

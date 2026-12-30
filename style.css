@@ -115,3 +115,12 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .foto .node span{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px}.foto .node::before{content:'';position:absolute;right:0;top:-110%;width:320%;height:215%}
 .stk:has(img){filter:drop-shadow(0 3px 3px #0005)}.shade .stk:has(img){filter:brightness(0);opacity:.16}
 .slot .stk img{height:auto;width:auto;max-height:min(21vh,170px);max-width:min(24vw,215px)}.card h2 .stk{vertical-align:middle}
+/* getekende knoppen en borden */
+.btn{background:none;box-shadow:none;border:0;border-radius:0;color:#fff;text-shadow:0 2px 0 #17324d,0 0 4px #17324d,0 0 4px #17324d;padding:10px 46px 12px;min-height:58px;border-style:solid;border-image:url(art/btn-wood.webp) 0 100 fill/0 38px stretch}
+.btn.blue{background:none;box-shadow:none;border-image:url(art/btn-blue.webp) 0 60 fill/0 23px stretch;padding:8px 26px 12px}
+.btn.pink{background:none;box-shadow:none;border-image:url(art/btn-pink.webp) 0 60 fill/0 23px stretch;padding:8px 26px 12px}
+.btn.sm{padding:6px 36px 8px;min-height:50px;border-image-width:0 32px}.btn.sm.blue,.btn.sm.pink{padding:5px 18px 9px;border-image-width:0 20px}
+.btn:active{box-shadow:none}
+.card.bord{background:none;box-shadow:none;border:0 solid;border-radius:0;border-image:url(art/sign.webp) 118 152 110 142 fill/76px 98px 71px 92px stretch;padding:42px 84px 46px}
+.held{height:min(24vh,190px);width:auto;vertical-align:middle}.big .held{margin-right:.1em}.conf .ai{height:1.1em}.gm .r .ai{height:1.9em}.top h1 .ai{margin:-6px 0}
+@media (orientation:portrait){.card.bord{padding:46px 56px 50px}}
