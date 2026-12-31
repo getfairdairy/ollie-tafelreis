@@ -170,3 +170,6 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .prog{background:#fffaf0d9;border:4px solid #17324d;border-radius:26px;padding:12px 24px;font-size:clamp(38px,9.4vh,88px)}.prog i{filter:grayscale(1);opacity:.42}
 .dots{background:#fffaf0d9;border-radius:20px;padding:5px 9px}
 .prog{max-width:100%;gap:6px clamp(8px,2vw,24px);align-items:center}.prog .ai{max-width:min(11.5vw,118px);object-fit:contain}.run .ai{max-width:15vw;object-fit:contain}
+.grp .h:empty{display:none}.grp .h:empty+.us{display:grid;grid-template-columns:repeat(3,auto);max-width:none!important;gap:3px 6px}.grp .h:empty+.us .ai.pp{height:min(6vh,46px)}
+.stage:not(:has(.grp:nth-child(7))) .h:empty+.us .ai.pp{height:min(8.5vh,68px)}.stage:not(:has(.grp:nth-child(3))) .h:empty+.us .ai.pp{height:min(13vh,96px);max-width:9vw;object-fit:contain}
+@media (orientation:portrait){.grp .h:empty+.us .ai.pp{max-width:5.6vw!important;object-fit:contain}.stage:not(:has(.grp:nth-child(3))) .h:empty+.us .ai.pp{max-width:9vw!important}}

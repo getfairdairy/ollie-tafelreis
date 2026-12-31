@@ -58,7 +58,7 @@ const T={
  {n:'De grote sprong',t:'12 sommen uit je hoofd en je maakt een salto.',k:'exam',s:'🌊'}],
  st:[['🏄','surfplank'],['⛵','windsurfzeil'],['🚩','vlag','boei'],['🦢','vogel','pelikaan'],['🌊','golf'],['🏄‍♀️','sprong over de golf']]},
 6:{place:'Kralendijk',ic:'🏠',bg:'town',x:50,y:41,trick:'Keer 5 en dan nog één keer erbij.',
- g:[{n:'Gekleurde huisjes',t:'Bouw straten met steeds 6 huisjes.',k:'add',h:'🛣️',u:'🏠',w:'straat'},
+ g:[{n:'Gekleurde huisjes',t:'Bouw straten met steeds 6 huisjes.',k:'add',h:'',u:'🏠',w:'straat'},
  {n:'Postbode',t:'Bezorg de brief bij het goede huisnummer.',k:'pick',s:['🏠','🏡','🏘️','🏠'],me:'✉️'},
  {n:'Tafels dekken',t:'Aan elke tafel zitten 6 gasten.',k:'build',s:'🍽️',q:p=>`Er komen ${p} gasten, 6 per tafel. Zet het goede aantal tafels klaar.`},
  {n:'Scooterrit',t:'Kies snel de goede weg!',k:'race',s:'🛵',e:'🏠',c:3},
